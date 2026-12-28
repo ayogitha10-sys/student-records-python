@@ -2,10 +2,18 @@ from pathlib import Path
 import streamlit as st
 from records import SAMPLE, SUBJECTS, connect, save, remove, report
 
-st.set_page_config(page_title="Classroom | Student records", layout="wide")
-st.caption("CLASSROOM     /     DAY 02                                      PYTHON   +   SQL   +   DSA")
-st.title("Student records")
-demo = st.toggle("Explore sample class", value=True)
+import sys
+
+web = sys.platform == "emscripten"
+st.set_page_config(page_title="Classroom | Student records", page_icon="🎓", layout="wide")
+heading, tools = st.columns([2, 1])
+with heading:
+    st.markdown(":violet-background[ **CLASSROOM** ]   /   **Learning analytics**")
+    st.title("Class overview")
+    st.caption("Python   ·   SQL   ·   Data structures and algorithms")
+with tools:
+    demo = st.toggle("Explore sample class", value=True)
+    st.caption("Private session · Export before refreshing" if web else "Try fictional data or switch to your saved class.")
 if demo:
     if "sample" not in st.session_state:
         sample = connect(":memory:")
@@ -32,16 +40,17 @@ def finish(message):
 if not df.empty:
     means = df[SUBJECTS].mean()
     review = int((df.Status == "Review").sum())
-    for col, label, value in zip(st.columns(4),
+    for col, label, value, color, icon in zip(st.columns(4),
         ["Students", "Class average", "Passed", "Needs review"],
-        [len(df), f"{means.mean():.1f}%", len(df)-review, review]):
-        col.metric(label, value, border=True)
+        [len(df), f"{means.mean():.1f}%", len(df)-review, review],
+        ["violet","blue","green","orange"], ["groups","monitoring","task_alt","flag"]):
+        col.metric(f":{color}[:material/{icon}: **{label}**]", value, border=True)
     st.info(f"{means.idxmin()} has the lowest class average at {means.min():.1f}%. "
             "A score below 40 in any subject flags a student for review.")
 
-left, right = st.columns([2.2, 1], gap="large")
-with left:
-    roster, analysis = st.tabs(["Class register", "Subject analysis"])
+left, right = st.columns([2, 1], gap="medium")
+with left.container(border=True):
+    roster, analysis, focus, scenario = st.tabs(["Class register", "Subject analysis", "Student profile", "What if?"])
     with roster:
         if df.empty:
             st.info("Add your first student using the form.")
@@ -68,7 +77,32 @@ with left:
             st.dataframe((df[SUBJECTS] < 40).sum().rename("Count"))
         else:
             st.write("Add a record to see subject averages.")
-with right:
+    with focus:
+        if not df.empty:
+            chosen = st.selectbox("Choose a student", df.Roll.tolist(), index=min(1,len(df)-1),
+                format_func=lambda n: f"{n} · {df.loc[df.Roll == n, 'Student'].iloc[0]}")
+            person = df[df.Roll == chosen].iloc[0]
+            st.subheader(f"{person.Student}  ·  {person.Average:.1f}%")
+            for subject in SUBJECTS:
+                mark = int(person[subject])
+                st.progress(mark, text=f"{subject}   ·   {mark}/100   ·   {mark-means[subject]:+.1f} vs class average")
+            gaps = [f"{subject} (+{40-person[subject]})" for subject in SUBJECTS if person[subject]<40]
+            if gaps:
+                st.warning("Points needed to reach 40: " + ", ".join(gaps))
+            else:
+                st.success("All three marks meet the minimum.")
+        else:
+            st.write("Add a student to view their profile.")
+    with scenario:
+        threshold = st.slider("Minimum mark per subject", 0, 100, 40)
+        st.caption("Explore a different passing rule. Saved marks and the register stay unchanged.")
+        if not df.empty:
+            qualifies = df[SUBJECTS].min(axis=1) >= threshold
+            st.metric("Projected pass rate", f"{qualifies.mean():.1%}", f"{int(qualifies.sum()) - (len(df)-review):+d} students vs current rule")
+            st.progress(float(qualifies.mean()))
+            st.write("Students below the selected minimum")
+            st.dataframe(df.loc[~qualifies, ["Student", *SUBJECTS]], hide_index=True)
+with right.container(border=True):
     st.subheader("Manage records")
     action = st.radio("Action", ["Add", "Edit", "Delete"] if not df.empty else ["Add"],
                       horizontal=True, label_visibility="collapsed")
@@ -101,6 +135,13 @@ with right:
                     st.error(str(error))
                 else:
                     finish(f"Saved {name.strip()} (#{roll}).")
-st.caption("Sample changes last for this session. Switch off sample mode for a local SQLite file. Use fictional data only.")
+with st.expander("How to explore Classroom"):
+    st.write("Open Student profile and select Kabir. His average is 67, but DSA is 35. Try changing his DSA score to 40 under Edit. Compare the pass count, or use What if? to simulate a new threshold.")
+    st.write("The register checks each subject against 40. Search and export apply to the visible rows. Use fictional data only.")
+    st.write("Reloading resets both browser workspaces." if web else "Switch off sample mode for a local SQLite file.")
+    st.markdown("[View Python code and tests](https://github.com/ayogitha10-sys/student-records-python)")
+if demo and st.button("Restore sample class"):
+    st.session_state.clear()
+    st.rerun()
 db.close()
 
