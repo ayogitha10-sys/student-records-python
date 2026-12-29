@@ -1,228 +1,212 @@
-<!doctype html><html lang="en"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Classroom | Student records by Yogitha</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.16.0/build/stlite.css">
-<script type="module" src="https://cdn.jsdelivr.net/npm/@stlite/browser@1.16.0/build/stlite.js"></script>
-<body><streamlit-app><app-file name="app.py" entrypoint>
-from pathlib import Path
-import streamlit as st
-from records import SAMPLE, SUBJECTS, connect, save, remove, report
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Classroom | Student records by Yogitha</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{background:#f6f6ff;color:#222345;font:15px/1.5 system-ui;margin:auto;max-width:1220px;padding:4% 3%}
+header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1,h2,h3,p{margin:6px 0 14px}h1{letter-spacing:-1px;font-size:32px}b,a,summary{color:#563ac6}small,#loading{color:#555a78}
+fieldset{padding:0;margin:0;border:0;min-width:0}#stats,main,.marks{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:20px 0}
+article,section,aside{background:white;padding:20px;border-radius:18px;border:1px solid #e1e1f2;box-shadow:0 4px 12px #33228806;min-width:0}
+article:first-child,#submit{background:#593dd1;color:white}article:nth-child(3){color:#007562}article:last-child{color:#9a4c16}strong{display:block;font-size:30px}
+main{grid-template-columns:2.25fr 1fr}input,select,button{max-width:100%;padding:10px;border-radius:9px;border:1px solid #d8d9ed;background:white;color:inherit;font:inherit}
+button,summary,select{cursor:pointer;font-weight:600}button:hover,summary:hover{background:#ebe6ff}button{color:#5234ca}aside input,aside select,#submit{width:100%;margin:6px 0 12px}
+.marks{grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}td,th{padding:12px 7px;border-bottom:1px solid #ededf7}th{background:#f4f3ff}
+.Pass,.Review{padding:4px 9px;border-radius:20px;background:#ddf8ef;color:#08634d}.Review{background:#fff0d9;color:#914b0e}
+#register{overflow:auto;margin:16px 0}details{margin-top:12px;border-top:1px solid #e5e4f4;padding-top:12px}
+summary{padding:6px}progress,input[type=range]{width:100%;accent-color:#6345d9}#notice{color:#542bbb}footer{margin:18px 0}
+@media(max-width:950px){main{grid-template-columns:1fr}#stats{grid-template-columns:1fr 1fr;gap:8px}section,article{padding:12px}strong{font-size:24px}}
+</style>
+<script defer src="./brython.js"></script>
+<body onload="brython()">
+<header><div><b>CLASSROOM &nbsp; / &nbsp; LEARNING ANALYTICS</b><h1>Class overview</h1></div><a href="https://github.com/ayogitha10-sys/student-records-python">Python source &amp; tests ↗</a></header>
+<div id="loading" role="status">Loading Python controls… If blocked, open this link in your regular browser.</div>
+<div id="stats"><article>Students<strong>6</strong></article><article>Class average<strong>75.8%</strong></article><article>Passed<strong>4</strong></article><article>Needs review<strong>2</strong></article></div>
+<fieldset id="controls" disabled>
+<nav><select id="space" aria-label="Workspace"><option>Sample class</option><option>My class</option></select><small>Review flags any mark below 40. Filters only affect the register and CSV.</small><button id="restore">Restore sample class</button></nav>
+<main><section><h2>Class register</h2><div class="line"><input type="search" id="search" placeholder="Name or roll number" aria-label="Search"><select id="result" aria-label="Result"><option>All students</option><option>Pass</option><option>Review</option></select><button id="export">Download results ↓</button></div>
+<div id="register"><table><tr><th>Roll</th><th>Student</th><th>Python</th><th>SQL</th><th>DSA</th><th>Average</th><th>Status</th></tr><tr><td>101</td><td>Mira Rao</td><td>92</td><td>85</td><td>88</td><td>88.3%</td><td><span class="Pass">Pass</span></td></tr><tr><td>102</td><td>Kabir Shah</td><td>76</td><td>90</td><td>35</td><td>67.0%</td><td><span class="Review">Review</span></td></tr><tr><td>103</td><td>Tara Das</td><td>88</td><td>93</td><td>79</td><td>86.7%</td><td><span class="Pass">Pass</span></td></tr><tr><td>104</td><td>Aman Roy</td><td>65</td><td>72</td><td>60</td><td>65.7%</td><td><span class="Pass">Pass</span></td></tr><tr><td>105</td><td>Sara Jain</td><td>96</td><td>89</td><td>94</td><td>93.0%</td><td><span class="Pass">Pass</span></td></tr><tr><td>106</td><td>Ravi Sen</td><td>74</td><td>38</td><td>50</td><td>54.0%</td><td><span class="Review">Review</span></td></tr></table></div>
+<details><summary>Student profile</summary><select id="person" aria-label="Choose a student"></select><div id="detail"></div></details>
+<details><summary>Subject analysis</summary><p>Class average by subject</p><div id="analysis"></div></details>
+<details><summary>What if?</summary><label>Minimum per subject<input type="range" id="threshold" value="40"></label><div id="projection"></div><small>Simulation only. The register stays unchanged.</small></details>
+</section><aside><h2>Manage records</h2><select id="action" aria-label="Action"><option>Add</option><option>Edit</option><option>Delete</option></select><select hidden id="target" aria-label="Select record"></select>
+<form id="editor"><div id="fields"><label>Roll number<input id="roll" required type="number" min="1" max="999999"></label><label>Student name<input id="name" required maxlength="60"></label><div class="marks"><label>Python<input id="python" required type="number" min="0" max="100" value="0"></label><label>SQL<input id="sql" required type="number" min="0" max="100" value="0"></label><label>DSA<input id="dsa" required type="number" min="0" max="100" value="0"></label></div></div>
+<button id="submit">Save student</button><p id="notice" role="status"></p></form>
+<small>Try it · Open Student profile for Kabir. Edit roll 102 and change DSA from 35 to 40. Watch the pass count change.</small></aside></main></fieldset>
+<footer>Built by Yogitha · Python in your browser · Export before leaving</footer>
+<script type="text/python">
+SAMPLE=[(101, 'Mira Rao', 92, 85, 88), (102, 'Kabir Shah', 76, 90, 35), (103, 'Tara Das', 88, 93, 79), (104, 'Aman Roy', 65, 72, 60), (105, 'Sara Jain', 96, 89, 94), (106, 'Ravi Sen', 74, 38, 50)]
+SUBJECTS=['Python', 'SQL', 'DSA']
+PASS=40
+if 'PASS' not in globals():
+    from records import PASS, SUBJECTS
+def esc(value):
+    return str(value).replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
 
-import sys
 
-web = sys.platform == &quot;emscripten&quot;
-st.set_page_config(page_title=&quot;Classroom | Student records&quot;, page_icon=&quot;🎓&quot;, layout=&quot;wide&quot;)
-heading, tools = st.columns([2, 1])
-with heading:
-    st.markdown(&quot;:violet-background[ **CLASSROOM** ]   /   **Learning analytics**&quot;)
-    st.title(&quot;Class overview&quot;)
-    st.caption(&quot;Python   ·   SQL   ·   Data structures and algorithms&quot;)
-with tools:
-    demo = st.toggle(&quot;Explore sample class&quot;, value=True)
-    st.caption(&quot;Private session · Export before refreshing&quot; if web else &quot;Try fictional data or switch to your saved class.&quot;)
-if demo:
-    if &quot;sample&quot; not in st.session_state:
-        sample = connect(&quot;:memory:&quot;)
-        with sample:
-            sample.executemany(&quot;INSERT INTO students VALUES (?,?,?,?,?)&quot;, SAMPLE)
-        st.session_state.sample = sample.serialize()
-    db = connect(&quot;:memory:&quot;)
-    db.deserialize(st.session_state.sample)
-else:
-    db = connect(Path(__file__).with_name(&quot;classroom.db&quot;))
-df = report(db)
-if message := st.session_state.pop(&quot;notice&quot;, None):
-    st.success(message)
+def summary(rows):
+    n = len(rows)
+    passed = sum(min(r[2:]) >= PASS for r in rows)
+    mean = f"{sum(sum(r[2:]) for r in rows)/(3*n):.1f}%" if n else "—"
+    return "".join(f"<article>{key}<strong>{value}</strong></article>"
+                   for key,value in zip(["Students","Class average","Passed","Needs review"],[n,mean,passed,n-passed]))
 
 
-def finish(message):
-    if demo:
-        st.session_state.sample = db.serialize()
-    db.close()
-    st.session_state.notice = message
-    st.rerun()
+def table(rows):
+    if not rows:
+        return "<p>No students found. Add a record or adjust the filters.</p>"
+    headers = ["Roll","Student",*SUBJECTS,"Average","Status"]
+    result = "<table><tr>"+"".join(f"<th>{h}</th>" for h in headers)+"</tr>"
+    for r in rows:
+        avg = sum(r[2:])/3
+        status = "Pass" if min(r[2:]) >= PASS else "Review"
+        result += "<tr>"+"".join(f"<td>{esc(x)}</td>" for x in r)
+        result += f'<td>{avg:.1f}%</td><td><span class="{status}">{status}</span></td></tr>'
+    return result+"</table>"
 
 
-if not df.empty:
-    means = df[SUBJECTS].mean()
-    review = int((df.Status == &quot;Review&quot;).sum())
-    for col, label, value, color, icon in zip(st.columns(4),
-        [&quot;Students&quot;, &quot;Class average&quot;, &quot;Passed&quot;, &quot;Needs review&quot;],
-        [len(df), f&quot;{means.mean():.1f}%&quot;, len(df)-review, review],
-        [&quot;violet&quot;,&quot;blue&quot;,&quot;green&quot;,&quot;orange&quot;], [&quot;groups&quot;,&quot;monitoring&quot;,&quot;task_alt&quot;,&quot;flag&quot;]):
-        col.metric(f&quot;:{color}[:material/{icon}: **{label}**]&quot;, value, border=True)
-    st.info(f&quot;{means.idxmin()} has the lowest class average at {means.min():.1f}%. &quot;
-            &quot;A score below 40 in any subject flags a student for review.&quot;)
+def bars(values):
+    return "".join(f"<p><b>{k} · {v:.1f}%</b><progress value='{v}' max='100'></progress></p>"
+                   for k,v in zip(SUBJECTS,values))
 
-left, right = st.columns([2, 1], gap=&quot;medium&quot;)
-with left.container(border=True):
-    roster, analysis, focus, scenario = st.tabs([&quot;Class register&quot;, &quot;Subject analysis&quot;, &quot;Student profile&quot;, &quot;What if?&quot;])
-    with roster:
-        if df.empty:
-            st.info(&quot;Add your first student using the form.&quot;)
-        else:
-            a, b = st.columns([2, 1])
-            query = a.text_input(&quot;Find a student&quot;, placeholder=&quot;Name or roll number&quot;).strip()
-            status = b.selectbox(&quot;Result&quot;, [&quot;All students&quot;, &quot;Pass&quot;, &quot;Review&quot;])
-            view = df[df.Student.str.contains(query, case=False, regex=False) |
-                      (df.Roll.astype(str) == query)]
-            if status != &quot;All students&quot;:
-                view = view[view.Status == status]
-            st.dataframe(view, hide_index=True, width=&quot;stretch&quot;,
-                         column_config={&quot;Average&quot;: st.column_config.ProgressColumn(
-                             &quot;Average&quot;, min_value=0, max_value=100, format=&quot;%.1f&quot;)})
-            st.caption(f&quot;Showing {len(view)} of {len(df)} students · Summary cards cover the whole class.&quot;)
-            safe = view.copy()
-            safe[&quot;Student&quot;] = safe.Student.str.replace(r&quot;^([=+@-])&quot;, r&quot;&#x27;\1&quot;, regex=True)
-            st.download_button(&quot;Download results&quot;, safe.to_csv(index=False), &quot;results.csv&quot;,&quot;text/csv&quot;)
-    with analysis:
-        if not df.empty:
-            st.subheader(&quot;Average marks by subject&quot;)
-            st.bar_chart(means.rename(&quot;Mean marks&quot;), horizontal=True, color=&quot;#087F73&quot;)
-            st.write(&quot;Students below 40 by subject&quot;)
-            st.dataframe((df[SUBJECTS] &lt; 40).sum().rename(&quot;Count&quot;))
-        else:
-            st.write(&quot;Add a record to see subject averages.&quot;)
-    with focus:
-        if not df.empty:
-            chosen = st.selectbox(&quot;Choose a student&quot;, df.Roll.tolist(), index=min(1,len(df)-1),
-                format_func=lambda n: f&quot;{n} · {df.loc[df.Roll == n, &#x27;Student&#x27;].iloc[0]}&quot;)
-            person = df[df.Roll == chosen].iloc[0]
-            st.subheader(f&quot;{person.Student}  ·  {person.Average:.1f}%&quot;)
-            for subject in SUBJECTS:
-                mark = int(person[subject])
-                st.progress(mark, text=f&quot;{subject}   ·   {mark}/100   ·   {mark-means[subject]:+.1f} vs class average&quot;)
-            gaps = [f&quot;{subject} (+{40-person[subject]})&quot; for subject in SUBJECTS if person[subject]&lt;40]
-            if gaps:
-                st.warning(&quot;Points needed to reach 40: &quot; + &quot;, &quot;.join(gaps))
-            else:
-                st.success(&quot;All three marks meet the minimum.&quot;)
-        else:
-            st.write(&quot;Add a student to view their profile.&quot;)
-    with scenario:
-        threshold = st.slider(&quot;Minimum mark per subject&quot;, 0, 100, 40)
-        st.caption(&quot;Explore a different passing rule. Saved marks and the register stay unchanged.&quot;)
-        if not df.empty:
-            qualifies = df[SUBJECTS].min(axis=1) &gt;= threshold
-            st.metric(&quot;Projected pass rate&quot;, f&quot;{qualifies.mean():.1%}&quot;, f&quot;{int(qualifies.sum()) - (len(df)-review):+d} students vs current rule&quot;)
-            st.progress(float(qualifies.mean()))
-            st.write(&quot;Students below the selected minimum&quot;)
-            st.dataframe(df.loc[~qualifies, [&quot;Student&quot;, *SUBJECTS]], hide_index=True)
-with right.container(border=True):
-    st.subheader(&quot;Manage records&quot;)
-    action = st.radio(&quot;Action&quot;, [&quot;Add&quot;, &quot;Edit&quot;, &quot;Delete&quot;] if not df.empty else [&quot;Add&quot;],
-                      horizontal=True, label_visibility=&quot;collapsed&quot;)
-    mode = &quot;sample&quot; if demo else &quot;local&quot;
-    roll = None
-    if action != &quot;Add&quot;:
-        roll = st.selectbox(&quot;Select record&quot;, df.Roll.tolist(), format_func=lambda n:
-            f&quot;{n} · {df.loc[df.Roll == n, &#x27;Student&#x27;].iloc[0]}&quot;, key=mode+action)
-        row = df[df.Roll == roll].iloc[0]
-    if action == &quot;Delete&quot;:
-        confirm = st.checkbox(f&quot;Remove {row.Student} (#{roll})&quot;, key=f&quot;{mode}-{roll}&quot;)
-        if st.button(&quot;Delete record&quot;, disabled=not confirm):
-            remove(db, int(roll))
-            finish(&quot;Record removed.&quot;)
+
+from browser import document as doc, window
+
+rows = list(SAMPLE)
+visible = []
+editing = None
+spaces = {"Sample class": rows, "My class": []}
+
+
+def render(event=None):
+    global visible
+    doc["stats"].html = summary(rows)
+    q = doc["search"].value.lower().strip()
+    mode = doc["result"].value
+    visible = [r for r in rows if (q in r[1].lower() or q == str(r[0]))
+               and mode in ("All students", "Pass" if min(r[2:]) >= PASS else "Review")]
+    doc["register"].html = table(visible)
+    doc["export"].disabled = not visible
+    for key in ["person","target"]:
+        old = doc[key].value
+        doc[key].html = "".join(f'<option value="{r[0]}">{r[0]} · {esc(r[1])}</option>' for r in rows)
+        if any(str(r[0]) == old for r in rows):
+            doc[key].value = old
+        elif key == "person" and len(rows)>1:
+            doc[key].selectedIndex = 1
+    doc["analysis"].html = bars([sum(r[i] for r in rows)/len(rows) for i in range(2,5)]) if rows else "No records"
+    profile()
+    simulate()
+
+
+def selected(key):
+    return next((r for r in rows if str(r[0]) == doc[key].value), None)
+
+
+def profile(event=None):
+    r = selected("person")
+    if r is None:
+        doc["detail"].text = "No records"
+        return
+    gaps = [f"{k} needs {PASS-v} more points" for k,v in zip(SUBJECTS,r[2:]) if v<PASS]
+    diff = [f"{k} {v-sum(x[i] for x in rows)/len(rows):+.1f}" for i,(k,v) in enumerate(zip(SUBJECTS,r[2:]),2)]
+    doc["detail"].html = f"<h3>{esc(r[1])} · {sum(r[2:])/3:.1f}%</h3>"+bars(r[2:])+"Compared with class mean · "+", ".join(diff)+"<p>"+(", ".join(gaps) or "All subjects passed")+"</p>"
+
+
+def simulate(event=None):
+    t = int(doc["threshold"].value)
+    below = [r for r in rows if min(r[2:])<t]
+    n = len(rows)
+    doc["projection"].html = f"<h3>Minimum {t} · {(n-len(below))/max(1,n):.1%} projected pass rate</h3>" + ("Below this minimum: "+", ".join(esc(r[1]) for r in below) if below else "")
+
+
+def form(event=None):
+    global editing
+    action = doc["action"].value
+    doc["target"].hidden = action == "Add"
+    editing = None if action == "Add" else selected("target")
+    doc["roll"].disabled = action != "Add"
+    doc["fields"].hidden = action == "Delete"
+    doc["submit"].text = "Delete student" if action=="Delete" else "Save student"
+    values = editing or [max([r[0] for r in rows]+[0])+1,"",0,0,0]
+    for k,v in zip(keys,values):
+        doc[k].value = str(v)
+    doc["notice"].text = ""
+
+
+def submit(event):
+    event.preventDefault()
+    action = doc["action"].value
+    if action != "Add" and not editing:
+        doc["notice"].text = "Choose an existing record."
+        return
+    if action == "Delete":
+        if not window.confirm(f"Delete {editing[1]}?"):
+            return
+        rows.remove(editing)
     else:
-        prefix = f&quot;{mode}-{action}-{roll}&quot;
-        with st.form(prefix, clear_on_submit=False):
-            if action == &quot;Add&quot;:
-                roll = st.number_input(&quot;Roll number&quot;, 1, 999999,
-                    int(df.Roll.max())+1 if not df.empty and df.Roll.max()&lt;999999 else 1,key=prefix+&quot;id&quot;)
-            name = st.text_input(&quot;Student name&quot;, &quot;&quot; if action==&quot;Add&quot; else row.Student,
-                                 max_chars=60,key=prefix+&quot;name&quot;)
-            marks = [col.number_input(subject, 0, 100,
-                     0 if action==&quot;Add&quot; else int(row[subject]),key=prefix+subject)
-                     for col,subject in zip(st.columns(3),SUBJECTS)]
-            if st.form_submit_button(&quot;Save student&quot;, type=&quot;primary&quot;):
-                try:
-                    save(db, int(roll), name, marks, action==&quot;Edit&quot;)
-                except ValueError as error:
-                    st.error(str(error))
-                else:
-                    finish(f&quot;Saved {name.strip()} (#{roll}).&quot;)
-with st.expander(&quot;How to explore Classroom&quot;):
-    st.write(&quot;Open Student profile and select Kabir. His average is 67, but DSA is 35. Try changing his DSA score to 40 under Edit. Compare the pass count, or use What if? to simulate a new threshold.&quot;)
-    st.write(&quot;The register checks each subject against 40. Search and export apply to the visible rows. Use fictional data only.&quot;)
-    st.write(&quot;Reloading resets both browser workspaces.&quot; if web else &quot;Switch off sample mode for a local SQLite file.&quot;)
-    st.markdown(&quot;[View Python code and tests](https://github.com/ayogitha10-sys/student-records-python)&quot;)
-if demo and st.button(&quot;Restore sample class&quot;):
-    st.session_state.clear()
-    st.rerun()
-db.close()
-
-
-</app-file><app-file name="records.py" >
-&quot;&quot;&quot;Student records and persistence, independent of the dashboard.&quot;&quot;&quot;
-import sqlite3
-import pandas as pd
-
-SUBJECTS = [&quot;Python&quot;, &quot;SQL&quot;, &quot;DSA&quot;]
-PASS = 40
-SAMPLE = [
-    (101, &quot;Mira Rao&quot;, 92, 85, 88),
-    (102, &quot;Kabir Shah&quot;, 76, 90, 35),
-    (103, &quot;Tara Das&quot;, 88, 93, 79),
-    (104, &quot;Aman Roy&quot;, 65, 72, 60),
-    (105, &quot;Sara Jain&quot;, 96, 89, 94),
-    (106, &quot;Ravi Sen&quot;, 74, 38, 50),
-]
-
-
-def connect(path):
-    db = sqlite3.connect(path)
-    db.execute(&quot;&quot;&quot;CREATE TABLE IF NOT EXISTS students (
-        id INTEGER PRIMARY KEY, name TEXT NOT NULL,
-        python INTEGER NOT NULL CHECK(python BETWEEN 0 AND 100),
-        sql INTEGER NOT NULL CHECK(sql BETWEEN 0 AND 100),
-        dsa INTEGER NOT NULL CHECK(dsa BETWEEN 0 AND 100))&quot;&quot;&quot;)
-    return db
-
-
-def save(db, roll, name, scores, edit=False):
-    if type(roll) is not int or not 1 &lt;= roll &lt;= 999999:
-        raise ValueError(&quot;Use a roll number from 1 to 999999.&quot;)
-    name = name.strip()
-    if not name or len(name) &gt; 60:
-        raise ValueError(&quot;Enter a name of 1 to 60 characters.&quot;)
-    if len(scores) != 3 or any(type(x) is not int or not 0 &lt;= x &lt;= 100 for x in scores):
-        raise ValueError(&quot;Enter three whole marks from 0 to 100.&quot;)
-    with db:
-        if edit:
-            result = db.execute(&quot;UPDATE students SET name=?,python=?,sql=?,dsa=? WHERE id=?&quot;,
-                                (name, *scores, roll))
-            if not result.rowcount:
-                raise ValueError(&quot;Record no longer exists.&quot;)
+        name = doc["name"].value.strip()
+        if not name:
+            doc["notice"].text = "Enter a student name."
+            return
+        roll = int(float(doc["roll"].value))
+        if action=="Add" and any(r[0]==roll for r in rows):
+            doc["notice"].text = "That roll number already exists."
+            return
+        record = (roll,name,*[int(float(doc[k].value)) for k in keys[2:]])
+        if editing:
+            rows[rows.index(editing)] = record
         else:
-            try:
-                db.execute(&quot;INSERT INTO students VALUES (?,?,?,?,?)&quot;, (roll, name, *scores))
-            except sqlite3.IntegrityError as error:
-                raise ValueError(&quot;That roll number already exists.&quot;) from error
+            rows.append(record)
+        rows.sort(key=lambda r:r[0])
+    reset_filters()
+    doc["notice"].text = "Record deleted." if action=="Delete" else "Student saved."
 
 
-def remove(db, roll):
-    with db:
-        return db.execute(&quot;DELETE FROM students WHERE id=?&quot;, (roll,)).rowcount
+def reset_filters():
+    doc["search"].value = ""
+    doc["result"].selectedIndex = 0
+    render()
+    form()
 
 
-def report(db):
-    df = pd.read_sql_query(&quot;SELECT * FROM students ORDER BY id&quot;, db)
-    df.columns = [&quot;Roll&quot;, &quot;Student&quot;, *SUBJECTS]
-    if not df.empty:
-        df[&quot;Average&quot;] = df[SUBJECTS].mean(axis=1).round(1)
-        df[&quot;Status&quot;] = df[SUBJECTS].min(axis=1).ge(PASS).map(
-            {True: &quot;Pass&quot;, False: &quot;Review&quot;})
-    return df
+def switch(event):
+    global rows
+    rows = spaces[doc["space"].value]
+    doc["action"].selectedIndex = 0
+    reset_filters()
 
-</app-file>
-<app-file name=".streamlit/config.toml">
-[client]
-toolbarMode="viewer"
-[theme]
-primaryColor="#6345D9"
-backgroundColor="#FAFAFF"
-secondaryBackgroundColor="#EFEEFA"
-textColor="#202141"
-</app-file>
 
-</streamlit-app></body></html>
+def restore(event):
+    spaces["Sample class"] = list(SAMPLE)
+    doc["space"].selectedIndex = 0
+    doc["threshold"].value = "40"
+    switch(event)
+
+
+def download(event):
+    lines = ["Roll,Student,Python,SQL,DSA,Average,Status"]
+    for r in visible:
+        name = r[1].replace('"','""')
+        if name[0] in "=+-@":
+            name = "'" + name
+        status = "Pass" if min(r[2:])>=PASS else "Review"
+        lines.append(f'{r[0]},"{name}",{r[2]},{r[3]},{r[4]},{sum(r[2:])/3:.1f},{status}')
+    link = doc.createElement("a")
+    link.href = "data:text/csv;charset=utf-8,"+window.encodeURIComponent("\r\n".join(lines))
+    link.download = "results.csv"
+    link.click()
+
+
+keys = ["roll","name","python","sql","dsa"]
+for key,event,handler in [
+    ("space","change",switch),("search","input",render),("result","change",render),
+    ("person","change",profile),("threshold","input",simulate),("action","change",form),
+    ("target","change",form),("editor","submit",submit),("restore","click",restore),
+    ("export","click",download)]:
+    doc[key].bind(event,handler)
+render()
+form()
+doc["controls"].disabled = False
+doc["loading"].text = "Ready · Changes stay in this tab until refresh. Use fictional data only."
+
+</script></body></html>

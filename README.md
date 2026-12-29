@@ -2,7 +2,7 @@
 
 [**Launch Classroom in your browser**](https://ayogitha10-sys.github.io/student-records-python/)
 
-The first visit downloads the Python runtime and libraries and may take a little time. No login or installation required. The public demo runs in the visitor's browser with temporary SQLite storage. Use fictional data and export before refreshing. To keep a database on disk, follow the local setup below.
+The register renders immediately from Python-generated sample data. A local copy of Brython runs the interactive Python controls in the browser. No remote package downloads, account or server session required. Browser edits live in memory until refresh. Use fictional data and export before leaving. For SQLite persistence, run the local Streamlit edition below.
 
 Try **Student profile** to compare a student with the class. Move the **What if?** slider to simulate a different pass rule. Restore the sample class when finished.
 
@@ -39,6 +39,6 @@ Start with [the lesson and interview guide](LESSON.md). Read records.py before a
 
 Streamlit form → Python validation → SQLite → Pandas DataFrame → register, chart and CSV.
 
-Sample changes use a separate in-memory database per session. The local file is shared by anyone who can access the same server. This is a single-user teaching project. No authentication, permissions, backup or audit trail is provided. Use fictional records only. Keep the database and exports out of Git. A public multi-user version needs isolated storage and access controls. The GitHub Pages demo uses Stlite to run the same Streamlit Python code in WebAssembly. The generated HTML loads the framework from a CDN. Run python build.py after changing app.py or records.py and commit docs/index.html to refresh the deployment.
+Sample changes use a separate in-memory database per session. The local file is shared by anyone who can access the same server. This is a single-user teaching project. No authentication, permissions, backup or audit trail is provided. Use fictional records only. Keep the database and exports out of Git. A public multi-user version needs isolated storage and access controls. The public edition uses browser_app.py and display.py with the same sample records and threshold as the local edition. Run python build.py after changes to regenerate docs/index.html. The bundled Brython 3.15.1 runtime is covered by docs/BRYTHON-LICENSE.txt.
 
 Six unittest cases cover threshold updates, duplicate IDs, invalid inputs, deletion, persistence across connections and a Streamlit interaction sequence. The app uses descriptive statistics and deterministic rules. It does not train a model or run an autonomous agent.
