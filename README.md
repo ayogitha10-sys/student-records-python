@@ -1,5 +1,11 @@
 # Classroom | Student Record Management System
 
+[**Launch Classroom in your browser**](https://ayogitha10-sys.github.io/student-records-python/)
+
+The first visit downloads the Python runtime and libraries and may take a little time. No login or installation required. The public demo runs in the visitor's browser with temporary SQLite storage. Use fictional data and export before refreshing. To keep a database on disk, follow the local setup below.
+
+Try **Student profile** to compare a student with the class. Move the **What if?** slider to simulate a different pass rule. Restore the sample class when finished.
+
 A teacher wants to know who needs help and in which subject. A class average alone can hide an individual low mark. This Python app keeps a searchable register, shows subject averages and flags any score below 40. All examples are fictional.
 
 ![Classroom dashboard with six sample records](dashboard.png)
@@ -33,6 +39,6 @@ Start with [the lesson and interview guide](LESSON.md). Read records.py before a
 
 Streamlit form → Python validation → SQLite → Pandas DataFrame → register, chart and CSV.
 
-Sample changes use a separate in-memory database per session. The local file is shared by anyone who can access the same server. This is a single-user teaching project. No authentication, permissions, backup or audit trail is provided. Use fictional records only. Keep the database and exports out of Git. A public multi-user version needs isolated storage and access controls. The screenshot is a preview, not a hosted application.
+Sample changes use a separate in-memory database per session. The local file is shared by anyone who can access the same server. This is a single-user teaching project. No authentication, permissions, backup or audit trail is provided. Use fictional records only. Keep the database and exports out of Git. A public multi-user version needs isolated storage and access controls. The GitHub Pages demo uses Stlite to run the same Streamlit Python code in WebAssembly. The generated HTML loads the framework from a CDN. Run python build.py after changing app.py or records.py and commit docs/index.html to refresh the deployment.
 
 Six unittest cases cover threshold updates, duplicate IDs, invalid inputs, deletion, persistence across connections and a Streamlit interaction sequence. The app uses descriptive statistics and deterministic rules. It does not train a model or run an autonomous agent.
